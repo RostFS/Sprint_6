@@ -9,58 +9,80 @@ import org.openqa.selenium.support.ui.WebDriverWait;
 
 public class MainPage extends BasePage {
 
-    // URL главной страницы
     private static final String MAIN_PAGE_URL = "https://qa-scooter.praktikum-services.ru/";
 
-    // Кнопка принятия куков "да все привыкли"
     private final By cookieButton = By.id("rcc-confirm-button");
 
-    // Блок FAQ и элементы вопросов/ответов
-    private final By faqFirstQuestion =
-            By.id("accordion__heading-0"); // первый вопрос, чтобы проскроллить к блоку
+    // Кнопки «Заказать»
+    private final By topOrderButton = By.xpath(
+            "//div[contains(@class,'Header_Nav')]//button[contains(@class,'Button_Button') and text()='Заказать']"
+    );
+    private final By middleOrderButton = By.xpath(
+            "//div[contains(@class,'Home_FinishButton')]//button[contains(@class,'Button_Button') and text()='Заказать']"
+    );
 
-    private final By faqQuestions =
-            By.xpath("//div[contains(@class,'accordion__button')]");
+    // Логотипы
+    private final By scooterLogo = By.className("Header_LogoScooter__3lsAR");
+    private final By yandexLogo  = By.className("Header_LogoYandex__3TSOI");
 
-    private final By faqAnswers =
-            By.xpath("//div[contains(@class,'accordion__panel')]");
+    // FAQ
+    private final By faqFirstQuestion = By.id("accordion__heading-0");
+
+    private final WebDriverWait wait;
 
     public MainPage(WebDriver driver) {
         super(driver);
+        // Selenium 3: таймаут в секундах
+        this.wait = new WebDriverWait(driver, 10);
     }
 
-    /** Открыть главную страницу */
-    public void open() {
+    public void openMainPage() {
         driver.get(MAIN_PAGE_URL);
     }
 
-    /** Принять куки, если баннер отображается */
     public void acceptCookiesIfPresent() {
         if (!driver.findElements(cookieButton).isEmpty()) {
             driver.findElement(cookieButton).click();
         }
     }
 
-    /** Проскроллить до блока с FAQ (по первому вопросу) */
+    public void clickTopOrderButton() {
+        driver.findElement(topOrderButton).click();
+    }
+
+    public void clickMiddleOrderButton() {
+        driver.findElement(middleOrderButton).click();
+    }
+
+    /** Скролл до блока FAQ */
     public void scrollToFaq() {
-        WebElement firstQuestion = driver.findElement(faqFirstQuestion);
+        WebElement firstQuestion =
+                wait.until(ExpectedConditions.visibilityOfElementLocated(faqFirstQuestion));
         ((JavascriptExecutor) driver)
                 .executeScript("arguments[0].scrollIntoView();", firstQuestion);
     }
 
-    /** Клик по вопросу с нужным индексом (0–7) */
+    /** Клик по вопросу по индексу (0..7) */
     public void clickQuestion(int index) {
-        WebElement question = driver.findElements(faqQuestions).get(index);
-        ((JavascriptExecutor) driver)
-                .executeScript("arguments[0].scrollIntoView(true);", question);
+        By questionLocator = By.id("accordion__heading-" + index);
+        WebElement question =
+                wait.until(ExpectedConditions.elementToBeClickable(questionLocator));
         question.click();
     }
 
     /** Получить текст ответа по индексу вопроса */
     public String getAnswerText(int index) {
-        WebDriverWait wait = new WebDriverWait(driver, 5);
-        WebElement answer = driver.findElements(faqAnswers).get(index);
-        wait.until(ExpectedConditions.visibilityOf(answer));
+        By answerLocator = By.id("accordion__panel-" + index);
+        WebElement answer =
+                wait.until(ExpectedConditions.visibilityOfElementLocated(answerLocator));
         return answer.getText();
+    }
+
+    public void clickScooterLogo() {
+        driver.findElement(scooterLogo).click();
+    }
+
+    public void clickYandexLogo() {
+        driver.findElement(yandexLogo).click();
     }
 }

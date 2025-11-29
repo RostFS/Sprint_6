@@ -5,20 +5,26 @@ import org.junit.jupiter.api.BeforeEach;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.chrome.ChromeDriver;
 import org.openqa.selenium.firefox.FirefoxDriver;
-import ru.yandex.praktikum.scooter.pageobject.MainPage;
 
-public abstract class BaseTest {
+import java.util.concurrent.TimeUnit;
+
+public class BaseTest {
 
     protected WebDriver driver;
 
+    // Общее место для base URI
+    protected static final String BASE_URL = "https://qa-scooter.praktikum-services.ru";
+
     @BeforeEach
     public void setUp() {
-        // Читаем, в каком браузере запускать тесты. По умолчанию — chrome.
+        // Какой браузер использовать:
+        // по умолчанию chrome, можно переопределить через -Dbrowser=firefox
         String browser = System.getProperty("browser", "chrome").toLowerCase();
 
         switch (browser) {
             case "firefox":
-                // путь к geckodriver
+            case "ff":
+                // Путь к geckodriver
                 System.setProperty(
                         "webdriver.gecko.driver",
                         "C:\\Tools\\geckodriver\\geckodriver.exe"
@@ -28,7 +34,7 @@ public abstract class BaseTest {
 
             case "chrome":
             default:
-                // путь к chromedriver
+                // Путь к chromedriver
                 System.setProperty(
                         "webdriver.chrome.driver",
                         "C:\\Tools\\chromedriver\\chromedriver.exe"
@@ -37,11 +43,9 @@ public abstract class BaseTest {
                 break;
         }
 
-        driver.get("https://qa-scooter.praktikum-services.ru/");
-
-        // Сразу закрываем куки, чтобы баннер не перекрывал клики
-        MainPage mainPage = new MainPage(driver);
-        mainPage.acceptCookiesIfPresent();
+        // Selenium 3: implicitlyWait(long, TimeUnit)
+        driver.manage().timeouts().implicitlyWait(5, TimeUnit.SECONDS);
+        driver.manage().window().maximize();
     }
 
     @AfterEach

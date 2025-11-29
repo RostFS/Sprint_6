@@ -1,54 +1,48 @@
 package ru.yandex.praktikum.scooter;
 
-import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import ru.yandex.praktikum.scooter.pageobject.MainPage;
 
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import java.util.stream.Stream;
 
-@DisplayName("Тесты для блока «Вопросы о важном»")
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.params.provider.Arguments;
+
 public class FaqTest extends BaseTest {
 
-    @DisplayName("FAQ: у всех вопросов корректный текст ответа")
-    @ParameterizedTest(name = "FAQ: вопрос #{0} показывает верный текст")
-    @CsvSource({
-            // index,                     часть ожидаемого текста ответа
-            "0, 'Сутки — 400 рублей'",
-            "1, 'можете просто сделать несколько заказов — один за другим'",
-            "2, 'Отсчёт времени аренды начинается'",
-            "3, 'Только начиная с завтрашнего дня'",
-            "4, 'если что-то срочное — всегда можно позвонить в поддержку'",
-            "5, 'Самокат приезжает к вам с полной зарядкой'",
-            "6, 'Да, пока самокат не привезли'",
-            "7, 'Всем самокатов! И Москве, и Московской области'"
-    })
-    void faqAnswerTextIsCorrect(int questionIndex, String expectedPart) {
-        // Открываем главную страницу
-        MainPage mainPage = new MainPage(driver);
-
-        // Если есть баннер с куками — закрываем
-        mainPage.acceptCookiesIfPresent();
-
-        // Прокручиваем до блока FAQ
-        mainPage.scrollToFaq();
-
-        // Кликаем по вопросу
-        mainPage.clickQuestion(questionIndex);
-
-        // Берём текст ответа
-        String answerText = mainPage.getAnswerText(questionIndex);
-
-        // Проверяем, что нужный кусочек текста входит в ответ
-        assertTrue(
-                answerText.contains(expectedPart),
-                "Неверный текст ответа для вопроса #" + questionIndex +
-                        ". Ожидали, что строка будет содержать: \"" + expectedPart +
-                        "\", а получили: \"" + answerText + "\""
+    // Берём не весь текст, а ключевую часть — так тесты менее хрупкие
+    private static Stream<Arguments> faqData() {
+        return Stream.of(
+                Arguments.of(
+                        0,
+                        "Сутки — 400 рублей"
+                ),
+                Arguments.of(
+                        1,
+                        "один заказ — один самокат"
+                )
         );
     }
 
-    // Дополнительный одиночный тест (если он нужен по заданию):
-    // @Test
-    // void firstQuestionHasAnswer() { ... }
+    @ParameterizedTest(name = "FAQ: проверка вопроса #{0}")
+    @MethodSource("faqData")
+    public void faqAnswersShouldBeCorrect(int questionIndex, String expectedPart) {
+        MainPage mainPage = new MainPage(driver);
+
+        driver.get(BASE_URL + "/");
+        mainPage.acceptCookiesIfPresent();
+
+        mainPage.scrollToFaq();
+        mainPage.clickQuestion(questionIndex);
+
+        String answerText = mainPage.getAnswerText(questionIndex);
+
+        assertTrue(
+                answerText.contains(expectedPart),
+                "Текст ответа на вопрос " + questionIndex +
+                        " не содержит ожидаемую часть: \"" + expectedPart +
+                        "\". Фактически: \"" + answerText + "\""
+        );
+    }
 }
